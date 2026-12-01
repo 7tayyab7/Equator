@@ -42,7 +42,7 @@ async function getRanges(url: string): Promise<Cidr[]> {
   try {
     const response = await fetch(url, {
       signal: controller.signal,
-      redirect: 'error',
+      redirect: 'manual', // Oxygen (workerd) rejects 'error'; a 3xx then fails the ok check below.
       headers: {Accept: 'application/json'},
     });
     if (!response.ok) throw new Error('Crawler feed unavailable');
