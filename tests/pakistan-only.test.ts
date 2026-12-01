@@ -16,11 +16,17 @@ test('Equator Pakistan-only guard (mocked metadata and official-feed responses)'
   let malformed = false;
   const clock = Date.now();
   let now = clock;
-  const fetchMock = t.mock.method(globalThis, 'fetch', async (input: unknown) => {
+  let redirected = false;
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (input: unknown, init?: RequestInit) => {
+    // Mirror Oxygen's workerd runtime, which throws for any other redirect mode.
+    if (init?.redirect !== undefined && init.redirect !== 'follow' && init.redirect !== 'manual') {
+      throw new TypeError('Invalid redirect value, must be one of "follow" or "manual"');
+    }
     feedCalls++;
     const url = String(input);
     assert.match(url, /^https:\/\/(developers\.google\.com\/static\/crawling\/ipranges\/(?:common|special)-crawlers\.json|www\.bing\.com\/toolbox\/bingbot\.json)$/);
     if (unavailable) throw new Error('Mock feed outage');
+    if (redirected) return new Response(null, {status: 301, headers: {Location: 'https://evil.example/feed.json'}});
     if (malformed) return Response.json({prefixes: [{ipv4Prefix: '0.0.0.0/0'}]});
     return Response.json({prefixes: [
       {ipv4Prefix: url.includes('special-') ? '198.51.100.0/24' : '192.0.2.0/24'},
@@ -153,6 +159,13 @@ test('Equator Pakistan-only guard (mocked metadata and official-feed responses)'
     now += 7 * 60 * 60 * 1000;
     malformed = true;
     assert.equal((await withPakistanOnly(request('US', {...google, 'oxygen-buyer-ip': '203.0.113.8'}), enabled, never)).status, 503);
+  });
+  await t.test('a redirected crawler feed is never followed or trusted', async () => {
+    now += 7 * 60 * 60 * 1000;
+    malformed = false;
+    redirected = true;
+    assert.equal((await withPakistanOnly(request('US', google), enabled, never)).status, 503);
+    redirected = false;
   });
   fetchMock.mock.restore();
 });
