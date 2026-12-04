@@ -3,7 +3,7 @@ import {useEffect,useId,useRef,useState} from 'react';
 import type {Product} from '../lib/product.server';
 import {responsiveImage} from '../lib/images';
 import {useCart} from './CartProvider';
-import {createKiwiLoader} from '../lib/kiwi-loader';
+import {createKiwiLoader,whenPageIdle} from '../lib/kiwi-loader';
 
 const loadKiwi=createKiwiLoader(()=>window,()=>document);
 
@@ -21,7 +21,10 @@ export function KiwiSizeGuide({product,variantID,sku,onVariantChange,onAdd,selec
  const chartSelection=useRef({variant:variantID.split('/').pop()||'',sku});
  const variant=chartSelection.current.variant,requestKey=productID;
  const productData=JSON.stringify({productID,title:product.title,images:product.gallery.nodes.map(image=>image.url),tags:product.tags.join(','),collections:product.collections.nodes.map(collection=>collection.id.split('/').pop()).join(','),vendor:product.vendor,type:product.productType,sku:chartSelection.current.sku});
- // Load the external size-chart SDK only on explicit chart intent.
+ // Prepare the chart in the closed dialog once the page is idle, so it is
+ // ready when a customer taps "Size guide". Hover, focus and touch still start
+ // it sooner when a customer reaches for the button first.
+ useEffect(()=>whenPageIdle(window,()=>setEnabled(true)),[]);
  useEffect(()=>{
   if(!open)return;
   mount.current?.querySelectorAll('img').forEach(image=>{image.fetchPriority='high';});
@@ -71,7 +74,7 @@ export function KiwiSizeGuide({product,variantID,sku,onVariantChange,onAdd,selec
     // down or request a duplicate chart in that case.
     if(node.querySelector('.ks-chart-tab-container'))return;
     node.className='';start(false);
-   },6000);
+   },2500);
   }).catch(()=>{if(cancelled)return;if(canRetry)retry=setTimeout(()=>start(false),300);else fail();});
   start(true);
   return()=>{cancelled=true;observer.disconnect();node.removeEventListener('load',detect,true);clearTimeout(timer);if(retry)clearTimeout(retry);};
