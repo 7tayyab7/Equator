@@ -11,7 +11,7 @@ export function createKiwiLoader(getWindow:()=>Window,getDocument:()=>Document,t
   if(pending)return pending;
   const request=new Promise<KiwiAPI>((resolve,reject)=>{
    const script=getDocument().createElement('script');script.async=true;script.fetchPriority='low';
-   script.src='https://cdn.static.kiwisizing.com/SizingPlugin.prod.js';script.id='equator-kiwi-sdk';
+   script.src='https://app.kiwisizing.com/web/js/dist/kiwiSizing/plugin/SizingPlugin.prod.js';script.id='equator-kiwi-sdk';
    const fail=()=>{clearTimeout(timer);script.onload=null;script.onerror=null;script.remove();reject(new Error('Kiwi could not load'));};
    const timer=setTimeout(fail,timeout);
    script.onerror=fail;
