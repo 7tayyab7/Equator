@@ -9,3 +9,4 @@ build/
 .shopify/
 *.log
 .DS_Store
+tools/size-chart-migration/out/

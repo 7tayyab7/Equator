@@ -18,6 +18,9 @@ export function KiwiSizeGuide({product,variantID,sku,onVariantChange,onAdd,selec
  const titleID=useId(),dialogID=useId();
  const opening=useRef(false);opening.current=open;
  const productID=product.id.split('/').pop()!;
+ // Charts stored in Shopify arrive with the page, so they need no external
+ // script. Kiwi remains only for products that have no Shopify chart yet.
+ const shopifyCharts=product.sizeCharts||[],fromShopify=shopifyCharts.length>0;
  // A garment's measurements do not change when its purchase size changes.
  // Keep Kiwi's matching variant/SKU stable for this product mount.
  const chartSelection=useRef({variant:variantID.split('/').pop()||'',sku});
@@ -35,7 +38,7 @@ export function KiwiSizeGuide({product,variantID,sku,onVariantChange,onAdd,selec
   return()=>{dialog.current?.close();if(previous?.isConnected)previous.focus();};
  },[open]);
  useEffect(()=>{
-  const node=mount.current;if(!node||!enabled||loaded.current===requestKey&&node.querySelector('.ks-chart-tab-container'))return;
+  const node=mount.current;if(fromShopify||!node||!enabled||loaded.current===requestKey&&node.querySelector('.ks-chart-tab-container'))return;
   let cancelled=false;loaded.current='';setStatus('loading');node.replaceChildren();
   const fail=()=>{if(!cancelled&&loaded.current!==requestKey)setStatus('unavailable');};
   // Kiwi marks snippet targets after discovery. Reset the owned target before
@@ -71,29 +74,33 @@ export function KiwiSizeGuide({product,variantID,sku,onVariantChange,onAdd,selec
   }).catch(()=>{if(cancelled)return;if(canRetry)retry=setTimeout(()=>start(false),300);else fail();});
   start(true);
   return()=>{cancelled=true;observer.disconnect();node.removeEventListener('load',detect,true);clearTimeout(timer);if(retry)clearTimeout(retry);};
- },[enabled,requestKey,productData,product.title,attempt]);
+ },[fromShopify,enabled,requestKey,productData,product.title,attempt]);
  // Kiwi answers "no chart" for about 20 seconds while it prepares a product it
  // has not served recently. Ask again only while the customer has the guide
  // open, a few seconds apart and a limited number of times.
  const [openRetries,setOpenRetries]=useState(0);
  useEffect(()=>{
-  if(!open||status!=='unavailable'||openRetries>=KIWI_OPEN_RETRIES)return;
+  if(fromShopify||!open||status!=='unavailable'||openRetries>=KIWI_OPEN_RETRIES)return;
   const timer=setTimeout(()=>{setOpenRetries(value=>value+1);setAttempt(value=>value+1);},KIWI_OPEN_RETRY_MS);
   return()=>clearTimeout(timer);
  },[open,status,openRetries]);
- const waiting=status==='loading'||status==='unavailable'&&open&&openRetries<KIWI_OPEN_RETRIES;
+ const waiting=!fromShopify&&(status==='loading'||status==='unavailable'&&open&&openRetries<KIWI_OPEN_RETRIES);
  return <>
-  <link rel="preconnect" href="https://app.kiwisizing.com"/>
-  <link rel="preconnect" href="https://cdn.kiwisizing.com"/>
+  {!fromShopify&&<link rel="preconnect" href="https://app.kiwisizing.com"/>}
+  {!fromShopify&&<link rel="preconnect" href="https://cdn.kiwisizing.com"/>}
   <button type="button" className="pdp-size-guide kiwi-guide-trigger" aria-haspopup="dialog" aria-controls={dialogID} aria-expanded={open} onPointerEnter={()=>setEnabled(true)} onFocus={()=>setEnabled(true)} onTouchStart={()=>setEnabled(true)} onClick={()=>{setEnabled(true);if(status==='unavailable')setAttempt(value=>value+1);setOpen(true);}}>Size guide</button>
   <dialog id={dialogID} className="kiwi-guide-dialog" ref={dialog} aria-labelledby={titleID} onCancel={()=>setOpen(false)} onClose={()=>setOpen(false)} onClick={event=>{if(event.target===event.currentTarget){const box=event.currentTarget.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)setOpen(false);}}}>
    <header><h2 id={titleID}>Size guide</h2><button type="button" aria-label="Close size guide" onClick={()=>setOpen(false)}>×</button></header>
    <div className="kiwi-guide-body">
     <p className="kiwi-guide-product">{product.title}</p>
     {waiting&&<p className="kiwi-guide-status" role="status">Loading size chart…</p>}
-    <div key={requestKey} id="KiwiSizingChart" ref={mount} data-product={productID} data-variant={variant} data-display-mode="0" data-recommender-display-mode="0"/>
+    {fromShopify
+     // Downloaded in the background once the page is idle (or when the customer
+     // reaches for the button), so the chart is already there when it opens.
+     ?<div className="size-chart-images">{shopifyCharts.flatMap(chart=>chart.images.map(image=>({chart,image}))).map(({chart,image},index)=><img key={`${chart.id}-${image.url}`} {...responsiveImage(image.url,900,[450,700,900,1200,1600],'(max-width:767px) calc(100vw - 48px), 492px',image.width)} width={image.width} height={image.height} alt={image.altText||`${product.title} size chart${index?` ${index+1}`:''}`} loading={enabled?'eager':'lazy'} decoding="async"/>)}</div>
+     :<div key={requestKey} id="KiwiSizingChart" ref={mount} data-product={productID} data-variant={variant} data-display-mode="0" data-recommender-display-mode="0"/>}
     <div className="kiwi-guide-photos">{product.gallery.nodes.slice(0,2).map((image,index)=><img key={image.url} {...responsiveImage(image.url,400,[200,400,600,800],'(max-width:767px) 40vw, 240px',image.width)} width={image.width} height={image.height} alt={`${product.title} — view ${index+1}`} loading="lazy" decoding="async"/>)}</div>
-    {status==='unavailable'&&!waiting&&<div className="kiwi-guide-status" role="status"><p>The size chart could not be loaded here.</p><button type="button" onClick={()=>{setOpenRetries(0);setAttempt(value=>value+1);}}>Try again</button><a href="https://wa.me/923334919028" target="_blank" rel="noopener noreferrer">Ask Equator for sizing help <ArrowIcon direction="up-right"/></a></div>}
+    {!fromShopify&&status==='unavailable'&&!waiting&&<div className="kiwi-guide-status" role="status"><p>The size chart could not be loaded here.</p><button type="button" onClick={()=>{setOpenRetries(0);setAttempt(value=>value+1);}}>Try again</button><a href="https://wa.me/923334919028" target="_blank" rel="noopener noreferrer">Ask Equator for sizing help <ArrowIcon direction="up-right"/></a></div>}
    </div>
    <footer className="kiwi-guide-footer">
     <fieldset className="quick-add-sizes" disabled={!ready||busy||selectionPending}><legend>Select size</legend>{product.variants.nodes.map(value=><label key={value.id} data-unavailable={!value.availableForSale}><input type="radio" name={`${dialogID}-size`} checked={variantID===value.id} disabled={!value.availableForSale} onChange={()=>onVariantChange(value.id)}/><span>{value.selectedOptions.map(option=>option.value).join(' / ')}{!value.availableForSale?' · Sold out':''}</span></label>)}</fieldset>
