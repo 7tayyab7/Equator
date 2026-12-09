@@ -83,7 +83,6 @@ export function KiwiSizeGuide({product,variantID,sku,onVariantChange,onAdd,selec
  },[open,status,openRetries]);
  const waiting=status==='loading'||status==='unavailable'&&open&&openRetries<KIWI_OPEN_RETRIES;
  return <>
-  <link rel="preconnect" href="https://cdn.static.kiwisizing.com"/>
   <link rel="preconnect" href="https://app.kiwisizing.com"/>
   <link rel="preconnect" href="https://cdn.kiwisizing.com"/>
   <button type="button" className="pdp-size-guide kiwi-guide-trigger" aria-haspopup="dialog" aria-controls={dialogID} aria-expanded={open} onPointerEnter={()=>setEnabled(true)} onFocus={()=>setEnabled(true)} onTouchStart={()=>setEnabled(true)} onClick={()=>{setEnabled(true);if(status==='unavailable')setAttempt(value=>value+1);setOpen(true);}}>Size guide</button>
