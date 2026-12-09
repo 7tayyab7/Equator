@@ -1,0 +1,71 @@
+/*
+ * Header search panel: full width under the header. A large search field; below it, popular searches /
+ * suggested terms and collections on the left and a picture grid of products on the right. Phones stack
+ * the same parts, with a two-column product grid.
+ */
+.store-dialog.panel-search { inset: var(--header-height) 0 auto; width: 100%; max-height: calc(100dvh - var(--header-height)); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+.panel-search .close-panel { top: 30px; right: var(--site-gutter, 40px); }
+.search-panel { max-width: 1440px; margin: 0 auto; padding: 26px var(--site-gutter, 40px) 40px; }
+
+.search-bar { display: flex; align-items: center; gap: 14px; max-width: 760px; margin: 0 auto; padding-bottom: 12px; border-bottom: 1px solid var(--color-ink); }
+.search-bar > svg { flex: none; width: 20px; height: 20px; }
+.search-bar input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: inherit; font: inherit; font-size: 22px; line-height: 1.3; }
+.search-bar input::placeholder { color: #9a9a9a; }
+.search-bar input::-webkit-search-cancel-button { display: none; }
+.search-clear { padding: 4px 2px; color: #777; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.search-clear:hover { color: var(--color-ink); }
+.search-submit { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--color-ink); color: #fff; }
+.search-submit:hover { opacity: .85; }
+
+.search-results { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; margin-top: 34px; }
+.panel-search .search-panel h3 { margin: 0 0 14px; color: #777; font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.search-side { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.search-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.search-chips a { padding: 8px 14px; border: 1px solid #ddd; border-radius: 999px; color: inherit; font-size: 12px; text-decoration: none; transition: border-color .2s, background .2s, color .2s; }
+.search-chips a:hover { border-color: var(--color-ink); background: var(--color-ink); color: #fff; }
+.search-terms { margin: 0; padding: 0; list-style: none; }
+.search-terms a { display: block; padding: 7px 0; color: inherit; font-size: 14px; text-decoration: none; }
+.search-terms a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.search-terms b { font-weight: 700; }
+.search-terms span { font-weight: 400; }
+
+.search-products { min-width: 0; }
+.search-products header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.search-all { display: inline-flex; align-items: center; gap: 6px; color: inherit; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
+.search-all:hover { text-decoration: underline; text-underline-offset: 4px; }
+.search-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 16px; margin: 0; padding: 0; list-style: none; transition: opacity .2s; }
+.search-grid.is-stale { opacity: .45; }
+.search-card { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; }
+.search-card-image { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: #f3f3f3; }
+.search-card-image img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--motion-ease, ease); }
+.search-card:hover .search-card-image img { transform: scale(1.04); }
+.search-card-title { display: -webkit-box; overflow: hidden; margin-top: 4px; font-size: 12px; line-height: 1.35; text-transform: uppercase; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.search-card-price { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+.search-card-price del { color: #888; }
+.search-grid.is-loading span { display: block; aspect-ratio: 3 / 4; background: linear-gradient(90deg, #f1f1f1 25%, #e6e6e6 50%, #f1f1f1 75%); background-size: 200% 100%; animation: search-shimmer 1.2s linear infinite; }
+@keyframes search-shimmer { to { background-position: -200% 0; } }
+.search-empty { margin: 0; color: #666; font-size: 13px; line-height: 1.6; }
+
+@media (max-width: 1200px) {
+  .search-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .search-grid > li:nth-child(n+9) { display: none; }
+}
+@media (max-width: 850px) {
+  .store-dialog.panel-search { height: calc(100dvh - var(--header-height)); }
+  .panel-search .close-panel { top: 18px; right: 12px; }
+  .search-panel { padding: 16px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .search-bar { margin-right: 40px; padding-bottom: 10px; }
+  .search-bar > svg { width: 17px; height: 17px; }
+  .search-bar input { font-size: 17px; }
+  .search-submit { width: 34px; height: 34px; }
+  .search-results { grid-template-columns: minmax(0, 1fr); gap: 26px; margin-top: 22px; }
+  .search-side { gap: 22px; }
+  .search-chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  .search-chips::-webkit-scrollbar { display: none; }
+  .search-chips a { flex: none; }
+  .search-terms a { padding: 9px 0; font-size: 15px; }
+  .search-side section:first-child .search-terms > li:nth-child(n+4), .search-side section + section .search-terms > li:nth-child(n+3) { display: none; }
+  .search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 10px; }
+  .search-grid > li:nth-child(n+7) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .search-grid.is-loading span { animation: none; } }

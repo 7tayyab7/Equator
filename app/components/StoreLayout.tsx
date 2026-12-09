@@ -6,15 +6,16 @@ import {collectionHref} from '../lib/collection-navigation';
 import {StoreWordmark} from './StoreWordmark';
 import {WishlistContents} from './WishlistContents';
 import {useWishlist} from './WishlistProvider';
-import {useEffect, useRef, useState, type ReactNode, type FormEvent, type KeyboardEvent} from 'react';
+import {useEffect, useRef, useState, type ReactNode, type KeyboardEvent} from 'react';
 import {earlyDropdownCSS,takeEarlyPanel} from '../lib/early-menu';
-import {Link, useLocation, useNavigate, useNavigation} from 'react-router';
+import {Link, useLocation, useNavigation} from 'react-router';
 import type {settings as defaultSettings,MenuGroup} from '../settings';
 import {useCart, BagContents} from './CartProvider';
 import {Icon} from './Icon';
 import {Footer,SocialIcon} from './Footer';
 import {MenuFeatures} from './MenuFeatures';
 import {WhatsAppSupport} from './WhatsAppSupport';
+import {SearchPanel} from './SearchPanel';
 
 type Settings = Omit<typeof defaultSettings,'menu'|'collectionGroups'>&{menu:MenuGroup[];collectionGroups:MenuGroup[]};
 type Panel = 'menu' | 'search' | 'bag' | 'wishlist' | 'social' | 'region' | 'cookies' | null;
@@ -29,7 +30,6 @@ export function StoreLayout({settings, children,hostedStoreOrigin}: {settings: S
   const {items:wishlistItems} = useWishlist();
   const wishlistCount = wishlistItems.length;
   const wishlistLabel = `Wishlist, ${wishlistCount} ${wishlistCount===1?'item':'items'}`;
-  const navigate = useNavigate();
   const [active, setActive] = useState<number | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
@@ -101,11 +101,6 @@ export function StoreLayout({settings, children,hostedStoreOrigin}: {settings: S
   function leaveHeader() {
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
     leaveTimer.current = setTimeout(() => setActive(null), 140);
-  }
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const query = String(new FormData(event.currentTarget).get('q') || '').trim();
-    if (query) {setPanel(null); navigate(`/search?q=${encodeURIComponent(query)}`);}
   }
   async function saveCookies(value={analytics,marketing,sharing}) {
     setSavingConsent(true);setCookieMessage('');
@@ -194,11 +189,7 @@ export function StoreLayout({settings, children,hostedStoreOrigin}: {settings: S
       </>}
       {panel === 'search' && <>
         <h2 id="panel-title" className="sr-only">Search Equator</h2>
-        <form className="search-form" onSubmit={search}>
-          <label htmlFor="search-keyword" className="sr-only">Enter keyword</label>
-          <input id="search-keyword" className="nav-type" placeholder="Enter keyword" type="search" name="q" required autoFocus/>
-          <button type="submit" aria-label="Submit search"><Arrow/></button>
-        </form>
+        <SearchPanel onSearch={() => setPanel(null)}/>
       </>}
       {panel === 'bag' && <>
         <h2 id="panel-title" className="nav-type panel-title">Your Bag ({cart?.totalQuantity || 0})</h2>
