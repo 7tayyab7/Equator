@@ -66,13 +66,6 @@ a:hover { text-decoration:underline; text-underline-offset:4px; }
 .store-dialog::backdrop { background:rgba(0,0,0,.18); backdrop-filter:blur(4px); }
 .close-panel { position:absolute; top:20px; right:20px; padding:4px; line-height:0; }
 .close-panel:hover { transform:rotate(90deg); transition:transform var(--motion-duration) var(--motion-ease); }
-.panel-search { inset:var(--header-height) 0 auto; width:100%; margin:0; padding:24px 40px 38px; }
-.panel-search .close-panel { top:21px; right:34px; }
-.search-form { margin-left:auto; margin-right:44px; width:300px; display:flex; align-items:center; border-bottom:1px solid var(--color-ink); }
-.search-form input { width:100%; border:0; padding:0 0 7px; outline:none; background:transparent; color:inherit; }
-.search-form input::placeholder { color:var(--color-muted); }
-.search-form button { display:flex; padding-bottom:7px; }
-.search-form button svg { width:18px; }
 .panel-bag { inset:0 0 0 auto; width:min(440px,100%); height:100dvh; margin:0; padding:34px; animation-name:drawer-reveal!important; }
 .panel-title { margin:0 0 26px; font-size:var(--text-body); }
 .empty-bag { margin-top:30vh; text-align:center; }
@@ -101,7 +94,7 @@ a:hover { text-decoration:underline; text-underline-offset:4px; }
 [data-reduced-motion] *,[data-reduced-motion] *::before,[data-reduced-motion] *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 @media (prefers-reduced-motion:reduce) { html {scroll-behavior:auto;} *,*::before,*::after {animation-duration:.01ms!important; transition-duration:.01ms!important;} }
 @media (max-width:1100px) { .desktop-navigation,.header-utilities {gap:19px;} .header-bar {padding:0 24px;} .brand svg {width:118px;}    }
-@media (max-width:850px) { .desktop-navigation {display:none;} .mobile-menu-trigger {display:block;} .header-bar {height:58px; padding:0 20px;} .header-utilities {gap:20px;} .brand svg {width:105px;} .desktop-dropdown,.navigation-backdrop {display:none;}        .panel-search {padding:26px 20px 32px;} .panel-search .close-panel {right:15px;} .search-form {width:calc(100% - 38px); margin:0;} }
+@media (max-width:850px) { .desktop-navigation {display:none;} .mobile-menu-trigger {display:block;} .header-bar {height:58px; padding:0 20px;} .header-utilities {gap:20px;} .brand svg {width:105px;} .desktop-dropdown,.navigation-backdrop {display:none;}        }
 @media (max-width:360px) { .brand svg {width:92px;} .header-bar {padding:0 16px;} .header-utilities {gap:14px;} .header-utilities .nav-type {font-size:var(--text-label);} }
 
 /* Figma header: white 80px bar, supplied wordmark, thin outline utilities. */

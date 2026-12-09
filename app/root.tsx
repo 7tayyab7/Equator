@@ -23,6 +23,7 @@ import {CartProvider} from './components/CartProvider';
 import {StoreLayout} from './components/StoreLayout';
 import {BannerSettingsProvider} from './components/BannerSettingsProvider';
 import './styles/app.css';
+import './styles/search-panel.css';
 import {storefrontMiddleware} from './storefront.middleware.server';
 import type {Route} from './+types/root';
 import {getHomepageSettings} from './lib/homepage.server';
