@@ -12,7 +12,7 @@ const searchHref=(term:string)=>`/search?q=${encodeURIComponent(term)}`;
 const money=(value:{amount:string;currencyCode:string})=>`${value.currencyCode} ${new Intl.NumberFormat('en-PK',{maximumFractionDigits:0}).format(Number(value.amount))}`;
 
 /**
- * Header search: a large search field, then popular searches and best sellers before typing; while typing,
+ * Header search: a large search field, then the latest collections, popular searches and new arrivals before typing; while typing,
  * suggested searches and collections on one side and matching products as a picture grid on the other.
  */
 export function SearchPanel({onSearch}:{onSearch:()=>void}){
@@ -32,12 +32,13 @@ export function SearchPanel({onSearch}:{onSearch:()=>void}){
   </form>
   <div className="search-results" aria-live="polite" aria-busy={!fresh}>
    <div className="search-side">
+    {!searching&&fresh&&data.collections.length>0&&<section><h3>Latest collections</h3><ul className="search-terms">{data.collections.map(c=><li key={c.handle}><Link to={`/collections/${c.handle}`}>{c.title}</Link></li>)}</ul></section>}
     {searching&&fresh&&data.queries.length>0&&<section><h3>Suggestions</h3><ul className="search-terms">{data.queries.map(term=><li key={term}><Link to={searchHref(term)}><Typed text={term} typed={q}/></Link></li>)}</ul></section>}
     {searching&&fresh&&data.collections.length>0&&<section><h3>Collections</h3><ul className="search-terms">{data.collections.map(c=><li key={c.handle}><Link to={`/collections/${c.handle}`}>{c.title}</Link></li>)}</ul></section>}
     {(!searching||fresh&&!data.queries.length&&!data.collections.length)&&<section><h3>Popular searches</h3><div className="search-chips">{POPULAR_SEARCHES.map(term=><Link key={term} to={searchHref(term)}>{term}</Link>)}</div></section>}
    </div>
    <section className="search-products">
-    <header><h3>{searching?'Products':'Trending now'}</h3>{searching&&fresh&&data.products.length>0&&<Link className="search-all" to={searchHref(q)}>See all results<ArrowIcon/></Link>}</header>
+    <header><h3>{searching?'Products':'New arrivals'}</h3>{searching?fresh&&data.products.length>0&&<Link className="search-all" to={searchHref(q)}>See all results<ArrowIcon/></Link>:<Link className="search-all" to="/collections/new-arrivals">View all<ArrowIcon/></Link>}</header>
     {!data?<ul className="search-grid is-loading" aria-hidden="true">{Array.from({length:5},(_,i)=><li key={i}><span/></li>)}</ul>
      :fresh&&!data.products.length?<p className="search-empty">No products found for “{q}”. Try another word, or pick one of the popular searches.</p>
      :<ul className={`search-grid${fresh?'':' is-stale'}`}>{data.products.map(product=><li key={product.handle}><ProductResult product={product}/></li>)}</ul>}
