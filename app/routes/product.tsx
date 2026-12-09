@@ -18,7 +18,7 @@ import {getProductInitial} from '../lib/product.server';
 import {initialProductVariant,variantForOption,type Money} from '../lib/product-helpers';
 import {ProductColors} from '../components/ProductColors';
 import {ProductGallery} from '../components/ProductGallery';
-import {KiwiSizeGuide} from '../components/KiwiSizeGuide';
+import {SizeGuide} from '../components/SizeGuide';
 import {ProductRail,RecentlyViewed} from '../components/ProductRail';
 import {useCart} from '../components/CartProvider';
 
@@ -66,7 +66,7 @@ function ProductDetail({data}:{data:Awaited<ReturnType<typeof loader>>}){
    <BaadmayWidget price={price}/>
    <Suspense fallback={null}><Await resolve={data.reviews} errorElement={null}>{review=>review&&<a className="pdp-review-summary" href="#customer-reviews">{review.count?`${review.rating.toFixed(1)} / 5 · ${review.count} ${review.count===1?'review':'reviews'}`:'No reviews yet'}</a>}</Await></Suspense>
    <div className={`pdp-selectors ${(extras?.colors.length||0)>1?'':'pdp-selectors-single'}`}><Suspense fallback={null}><Await resolve={secondary} errorElement={null}>{extras=>extras.colors.length>1?<ProductColors colors={extras.colors} handle={product.handle}/>:null}</Await></Suspense>
-    <div className="pdp-options">{product.options.map(option=><ProductOptionSelect key={option.name} name={option.name} disabled={!hydrated} value={variant?.selectedOptions.find(o=>o.name===option.name)?.value||''} onChange={value=>choose(option.name,value)} options={option.optionValues.map(value=>({value:value.name,available:product.variants.nodes.some(v=>v.availableForSale&&v.selectedOptions.some(o=>o.name===option.name&&o.value===value.name))}))}/>)}<KiwiSizeGuide product={product} variantID={variant?.id||""} sku={variant?.sku||""} selectionPending={selectionPending} onAdd={add} onVariantChange={id=>{const next=product.variants.nodes.find(value=>value.id===id);if(next){selection.current=next;const nextParams=new URLSearchParams(params);nextParams.set('variant',id.split('/').pop()!);setParams(nextParams,{preventScrollReset:true});}}}/></div>
+    <div className="pdp-options">{product.options.map(option=><ProductOptionSelect key={option.name} name={option.name} disabled={!hydrated} value={variant?.selectedOptions.find(o=>o.name===option.name)?.value||''} onChange={value=>choose(option.name,value)} options={option.optionValues.map(value=>({value:value.name,available:product.variants.nodes.some(v=>v.availableForSale&&v.selectedOptions.some(o=>o.name===option.name&&o.value===value.name))}))}/>)}{product.sizeCharts?.length?<SizeGuide product={product} charts={product.sizeCharts} variantID={variant?.id||""} selectionPending={selectionPending} onAdd={add} onVariantChange={id=>{const next=product.variants.nodes.find(value=>value.id===id);if(next){selection.current=next;const nextParams=new URLSearchParams(params);nextParams.set('variant',id.split('/').pop()!);setParams(nextParams,{preventScrollReset:true});}}}/>:null}</div>
    </div>
    {product.options.filter(option=>/^size$/i.test(option.name)).map(option=>{const soldOut=option.optionValues.filter(value=>!product.variants.nodes.some(v=>v.availableForSale&&v.selectedOptions.some(o=>o.name===option.name&&o.value===value.name)));return soldOut.length?<p className="pdp-size-availability" key={option.name}>Sold-out sizes: {soldOut.map(value=><span key={value.name}>{value.name}</span>)}</p>:null;})}
    <button ref={addButton} className="pdp-add" data-add-to-bag={product.id} onClick={()=>void add()} disabled={purchaseDisabled}>{addButtonText}</button>
