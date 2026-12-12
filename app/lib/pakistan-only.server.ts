@@ -3,6 +3,8 @@ import ipaddr from 'ipaddr.js';
 export interface PakistanOnlyEnv {
   PK_ONLY_ENABLED?: string;
   PK_ONLY_ALLOW_SEARCH_BOTS?: string;
+  /** Comma-separated ISO country codes (e.g. "SG,CN") blocked while the site is open worldwide. */
+  BLOCKED_COUNTRIES?: string;
 }
 
 type Cidr = ReturnType<typeof ipaddr.parseCIDR>;
@@ -100,11 +102,14 @@ function noPageCache(response: Response, decision: string): Response {
   return result;
 }
 
-function deny(request: Request, temporary = false): Response {
+const PAKISTAN_ONLY = 'Equator’s online store is currently available only within Pakistan.';
+const NOT_IN_COUNTRY = 'Equator’s online store is not available in your country.';
+
+function deny(request: Request, temporary = false, reason = PAKISTAN_ONLY): Response {
   const status = temporary ? 503 : 403;
   const message = temporary
     ? 'Verification is temporarily unavailable. Please try again shortly.'
-    : 'Equator’s online store is currently available only within Pakistan.';
+    : reason;
   const response = new Response(request.method === 'HEAD' ? null :
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Equator Stores</title><body><main><h1>Equator Stores</h1><p>${message}</p></main></body></html>`, {
       status,
@@ -125,11 +130,26 @@ export async function withPakistanOnly(
   env: PakistanOnlyEnv,
   next: () => Promise<Response>,
 ): Promise<Response> {
-  if (env.PK_ONLY_ENABLED !== 'true') return next();
-
   const country = request.headers.get('oxygen-buyer-country')?.trim().toUpperCase();
-  if (country === 'PK') return noPageCache(await next(), 'allowed-pk');
+  if (env.PK_ONLY_ENABLED !== 'true') {
+    // Open worldwide, except any countries listed in BLOCKED_COUNTRIES.
+    const blocked = new Set((env.BLOCKED_COUNTRIES ?? '').split(',').map(code => code.trim().toUpperCase()).filter(Boolean));
+    if (!country || !blocked.has(country)) return next();
+    return allowCrawlerOrDeny(request, env, next, NOT_IN_COUNTRY);
+  }
 
+  if (country === 'PK') return noPageCache(await next(), 'allowed-pk');
+  // Missing/unknown countries are denied under the strict Pakistan-only policy.
+  return allowCrawlerOrDeny(request, env, next, PAKISTAN_ONLY);
+}
+
+/** Verified search/advertising crawlers may read public pages; every other request gets the denial page. */
+async function allowCrawlerOrDeny(
+  request: Request,
+  env: PakistanOnlyEnv,
+  next: () => Promise<Response>,
+  reason: string,
+): Promise<Response> {
   // Search/advertising crawlers may read public pages; they cannot submit actions.
   const path = new URL(request.url).pathname;
   const isPublicRead = (request.method === 'GET' || request.method === 'HEAD') &&
@@ -148,6 +168,5 @@ export async function withPakistanOnly(
     }
     if (verified) return noPageCache(await next(), 'allowed-crawler');
   }
-  // Missing/unknown countries are denied under the strict Pakistan-only policy.
-  return deny(request);
+  return deny(request, false, reason);
 }

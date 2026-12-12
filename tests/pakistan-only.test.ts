@@ -167,5 +167,30 @@ test('Equator Pakistan-only guard (mocked metadata and official-feed responses)'
     assert.equal((await withPakistanOnly(request('US', google), enabled, never)).status, 503);
     redirected = false;
   });
+  await t.test('worldwide mode blocks only the listed countries', async () => {
+    const blocklist = {BLOCKED_COUNTRIES: 'SG, cn', PK_ONLY_ALLOW_SEARCH_BOTS: 'true'};
+    for (const country of ['SG', 'CN', 'sg']) {
+      const r = await withPakistanOnly(request(country), blocklist, never);
+      assert.equal(r.status, 403);
+      assert.match(await r.text(), /not available in your country/);
+      assert.equal(r.headers.get('Cache-Control'), 'private, no-store');
+    }
+    for (const country of ['PK', 'US', 'AE', '']) {
+      const original = new Response('storefront');
+      assert.equal(await withPakistanOnly(request(country), blocklist, async () => original), original);
+    }
+  });
+  await t.test('worldwide blocklist still lets verified crawlers read public pages', async () => {
+    now += 61000; // past the cooldown left by the feed-outage tests above
+    const r = await withPakistanOnly(request('SG', google), {BLOCKED_COUNTRIES: 'SG', PK_ONLY_ALLOW_SEARCH_BOTS: 'true'}, normal);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('X-Equator-Geo-Rule'), 'allowed-crawler');
+    assert.equal((await withPakistanOnly(request('SG', google, 'POST', '/cart'), {BLOCKED_COUNTRIES: 'SG', PK_ONLY_ALLOW_SEARCH_BOTS: 'true'}, never)).status, 403);
+  });
+  await t.test('Pakistan-only mode ignores the blocklist and keeps its own message', async () => {
+    const r = await withPakistanOnly(request('US'), {...enabled, BLOCKED_COUNTRIES: 'SG'}, never);
+    assert.match(await r.text(), /only within Pakistan/);
+    assert.equal((await withPakistanOnly(request('PK'), {...enabled, BLOCKED_COUNTRIES: 'PK'}, normal)).status, 200);
+  });
   fetchMock.mock.restore();
 });
